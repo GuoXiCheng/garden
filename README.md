@@ -1,8 +1,8 @@
 # 数字花园
 
 The homepage displays a graph of published, source-backed pages in `content/`. The homepage
-itself and generated folder and tag pages are excluded. Edit `content/index.md` to change the
-homepage title or text.
+itself and generated folder and tag pages are excluded. Node titles are visible by default; drag
+nodes or zoom the graph to explore it. Edit `content/index.md` to change the homepage title or text.
 
 ## GitHub Pages 部署
 

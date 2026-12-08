@@ -7,7 +7,7 @@ configuration:
   analytics:
     provider: plausible
   locale: zh-CN
-  baseUrl: garden.guoxicheng.top
+  baseUrl: knowledge.guoxicheng.top
   ignorePatterns:
     - private
     - templates

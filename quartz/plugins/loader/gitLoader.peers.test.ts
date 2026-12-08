@@ -116,6 +116,15 @@ describe("linkPeerDependencies", () => {
 })
 
 describe("installPlugin", () => {
+  test("installs a local plugin without requiring directory symlink privileges", async () => {
+    const source = path.join(root, "dev", "work", "local-no-peers")
+    fs.mkdirSync(source, { recursive: true })
+    fs.writeFileSync(path.join(source, "package.json"), '{"name":"local-no-peers"}')
+    const result = await loader.installPlugin({ name: "local-no-peers", repo: source, local: true })
+    assert.strictEqual(fs.realpathSync(result.pluginDir), fs.realpathSync(source))
+    assert.ok(fs.lstatSync(result.pluginDir).isSymbolicLink())
+  })
+
   test("links a local plugin's peers", async () => {
     const plugin = makeLocalPlugin("local-source")
     await loader.installPlugin({ name: "local-source", repo: plugin.source, local: true })

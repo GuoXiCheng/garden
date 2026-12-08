@@ -21,6 +21,7 @@ document.addEventListener("nav", () => {
     answer.replaceChildren()
     answer.hidden = true
     action.textContent = "显示答案"
+    action.dataset.state = "reveal"
     status.textContent = ""
     if (cards.length === 0) {
       current = -1
@@ -42,10 +43,12 @@ document.addEventListener("nav", () => {
     if (dialog.open) return
     const thisGeneration = ++generation
     dialog.showModal()
+    action.focus()
     title.textContent = ""
     answer.replaceChildren()
     answer.hidden = true
     action.textContent = "显示答案"
+    action.dataset.state = "reveal"
     status.textContent = "正在加载闪卡……"
     action.disabled = true
     try {
@@ -91,6 +94,7 @@ document.addEventListener("nav", () => {
       answer.hidden = false
       status.textContent = ""
       action.textContent = "下一张"
+      action.dataset.state = "next"
       action.disabled = cards.length < 2
     } catch (error) {
       if (thisGeneration !== generation || error.name === "AbortError") return
@@ -113,6 +117,21 @@ document.addEventListener("nav", () => {
       event.preventDefault()
       event.stopPropagation()
       close()
+      return
+    }
+    if (
+      event.key === " " &&
+      dialog.open &&
+      !event.repeat &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.target?.closest?.(
+        "a, input, textarea, select, button:not(.flashcards-action), [contenteditable='true']",
+      )
+    ) {
+      event.preventDefault()
+      if (!action.disabled) onAction()
     }
   }
   function onAction() {

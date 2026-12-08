@@ -33,6 +33,7 @@ function flashcardsHarness(cardCount, failAnswer = false) {
     hidden = false
     disabled = false
     textContent = ""
+    dataset = {}
     isConnected = true
     addEventListener(type, handler) {
       this.listeners.set(type, handler)
@@ -40,6 +41,7 @@ function flashcardsHarness(cardCount, failAnswer = false) {
     removeEventListener(type) {
       this.listeners.delete(type)
     }
+    focus() {}
     click() {
       if (!this.disabled) this.listeners.get("click")?.({ target: this })
     }
@@ -66,6 +68,10 @@ function flashcardsHarness(cardCount, failAnswer = false) {
     ".flashcards-action",
   ]
   const elements = Object.fromEntries(selectors.map((name) => [name, new Element()]))
+  for (const [selector, element] of Object.entries(elements)) {
+    element.closest = (query) =>
+      selector === ".flashcards-close" && query.includes("button:not") ? element : null
+  }
   const container = new Element()
   container.dataset = { cards: JSON.stringify(cards) }
   container.querySelector = (selector) => elements[selector]
@@ -93,24 +99,50 @@ function flashcardsHarness(cardCount, failAnswer = false) {
   })
   document.listeners.get("nav")()
   const settle = () => new Promise((resolve) => setImmediate(resolve))
-  return { elements, settle }
+  const pressSpace = (target = elements[".flashcards-action"], repeat = false) => {
+    let prevented = false
+    document.listeners.get("keydown")({
+      key: " ",
+      repeat,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      target,
+      preventDefault() {
+        prevented = true
+      },
+      stopPropagation() {},
+    })
+    return prevented
+  }
+  return { elements, settle, pressSpace }
 }
 
-test("the action reveals the answer, then switches to the next card", async () => {
-  const { elements, settle } = flashcardsHarness(2)
+test("Space reveals the answer, then advances to the next card", async () => {
+  const { elements, settle, pressSpace } = flashcardsHarness(2)
   elements[".flashcards-open"].click()
   await settle()
   const action = elements[".flashcards-action"]
   const first = elements[".flashcards-title"].textContent
   assert.equal(action.textContent, "显示答案")
-  action.click()
+  assert.equal(pressSpace(), true)
   await settle()
   assert.equal(action.textContent, "下一张")
   assert.equal(elements[".flashcards-answer"].hidden, false)
-  action.click()
+  assert.equal(pressSpace(), true)
   assert.equal(action.textContent, "显示答案")
   assert.equal(elements[".flashcards-answer"].hidden, true)
   assert.notEqual(elements[".flashcards-title"].textContent, first)
+})
+
+test("Space does not repeat or activate the flashcard from another button", async () => {
+  const { elements, settle, pressSpace } = flashcardsHarness(2)
+  elements[".flashcards-open"].click()
+  await settle()
+  const title = elements[".flashcards-title"].textContent
+  assert.equal(pressSpace(elements[".flashcards-close"]), false)
+  assert.equal(pressSpace(elements[".flashcards-action"], true), false)
+  assert.equal(elements[".flashcards-title"].textContent, title)
 })
 
 test("a failed answer can be retried, and a single card has no next card", async () => {

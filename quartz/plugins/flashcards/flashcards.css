@@ -78,6 +78,10 @@
   background: var(--secondary);
   color: var(--light);
 }
+.flashcards-actions .flashcards-action[data-state="next"] {
+  background: transparent;
+  color: var(--secondary);
+}
 .flashcards-actions button:disabled {
   opacity: 0.5;
   cursor: default;

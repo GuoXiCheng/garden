@@ -1,0 +1,84 @@
+.flashcards-open {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--darkgray);
+  cursor: pointer;
+}
+.flashcards-open svg {
+  width: 22px;
+  height: 22px;
+}
+.flashcards-dialog {
+  box-sizing: border-box;
+  width: min(90vw, 760px);
+  height: min(85vh, 640px);
+  padding: 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--lightgray);
+  border-radius: 8px;
+  background: var(--light);
+  color: var(--dark);
+}
+.flashcards-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.flashcards-dialog::backdrop {
+  background: #0006;
+  backdrop-filter: blur(4px);
+}
+.flashcards-dialog h2 {
+  margin: 0 2rem 1rem 0;
+}
+.flashcards-title {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.flashcards-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.flashcards-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.8rem;
+  border: 0;
+  background: transparent;
+  color: var(--dark);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.flashcards-answer {
+  overflow-wrap: anywhere;
+}
+.flashcards-actions {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.flashcards-actions button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--lightgray);
+  border-radius: 4px;
+  background: var(--light);
+  color: var(--dark);
+  cursor: pointer;
+}
+.flashcards-actions .flashcards-action {
+  border-color: var(--secondary);
+  background: var(--secondary);
+  color: var(--light);
+}
+.flashcards-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

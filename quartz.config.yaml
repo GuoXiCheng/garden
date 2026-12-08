@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
 configuration:
-  pageTitle: 数字花园
+  pageTitle: 知识图谱
   pageTitleSuffix: ""
   enableSPA: true
   enablePopovers: true

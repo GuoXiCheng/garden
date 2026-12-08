@@ -14,6 +14,7 @@ import {
 } from "d3"
 import { simplifySlug, type FullSlug } from "../../util/path"
 import { homeGraphData } from "../homeGraphData"
+import type { ContentDetails } from "../../plugins/types"
 
 interface GraphNode extends SimulationNodeDatum {
   id: FullSlug
@@ -28,31 +29,20 @@ interface GraphLink extends SimulationLinkDatum<GraphNode> {
 let dispose: (() => void) | undefined
 let generation = 0
 
-document.addEventListener("prenav", () => {
-  generation++
-  dispose?.()
-  dispose = undefined
-})
-
-document.addEventListener("nav", async () => {
-  dispose?.()
-  dispose = undefined
-  const currentGeneration = ++generation
-  const container = document.querySelector<HTMLElement>(".content-graph-home")
-  const outer = container?.querySelector<HTMLElement>(".graph-outer")
-  if (!container || !outer) return
-
+function renderGraph(
+  outer: HTMLElement,
+  index: Record<string, ContentDetails>,
+  slugs: Set<string>,
+  current?: string,
+): () => void {
   try {
-    const slugs = new Set<string>(JSON.parse(container.dataset.contentGraphSlugs ?? "[]"))
-    const index = await fetchData
-    if (generation !== currentGeneration || !outer.isConnected) return
-    const data = homeGraphData(index, slugs)
+    const data = homeGraphData(index, slugs, current)
     const nodes: GraphNode[] = data.nodes
     const links: GraphLink[] = data.links
 
     outer.querySelector(".home-graph-svg")?.remove()
     const svg = select(outer)
-      .insert("svg", ".global-graph-icon")
+      .append("svg")
       .attr("class", "home-graph-svg")
       .attr("aria-label", "知识图谱")
     const layer = svg.append("g")
@@ -64,6 +54,11 @@ document.addEventListener("nav", async () => {
       .data(nodes)
       .join((enter) => enter.append<SVGAElement>("svg:a"))
       .attr("href", (node) => new URL(simplifySlug(node.id), root).href)
+      .classed(
+        "graph-current",
+        (node) =>
+          current !== undefined && simplifySlug(node.id) === simplifySlug(current as FullSlug),
+      )
       .on("click", (event: MouseEvent, node) => {
         if (
           event.defaultPrevented ||
@@ -143,15 +138,95 @@ document.addEventListener("nav", async () => {
       simulation.alpha(0.3).restart()
     })
     resize.observe(outer)
-    dispose = () => {
+    return () => {
       resize.disconnect()
       simulation.stop()
       svg.remove()
     }
   } catch (error) {
-    console.error("[HomeGraph] Failed to render graph:", error)
+    console.error("[ContentGraph] Failed to render graph:", error)
     const message = document.createElement("p")
     message.textContent = "知识图谱加载失败，请刷新页面重试。"
-    outer.prepend(message)
+    outer.replaceChildren(message)
+    return () => message.remove()
+  }
+}
+
+document.addEventListener("prenav", () => {
+  generation++
+  dispose?.()
+  dispose = undefined
+})
+
+document.addEventListener("nav", async () => {
+  dispose?.()
+  dispose = undefined
+  const currentGeneration = ++generation
+  const container = document.querySelector<HTMLElement>(".content-graph")
+  const local = container?.querySelector<HTMLElement>(".graph-container")
+  const global = container?.querySelector<HTMLElement>(".global-graph-container")
+  const dialog = container?.querySelector<HTMLDialogElement>(".global-graph-dialog")
+  const openButton = container?.querySelector<HTMLButtonElement>(".global-graph-icon")
+  const closeButton = container?.querySelector<HTMLButtonElement>(".global-graph-close")
+  if (!container || !local || !global || !dialog || !openButton || !closeButton) return
+  const graphDialog = dialog
+  const globalContainer = global
+
+  try {
+    const slugs = new Set<string>(JSON.parse(container.dataset.contentGraphSlugs ?? "[]"))
+    const index = await fetchData
+    if (generation !== currentGeneration || !container.isConnected) return
+    const current = container.classList.contains("content-graph-home")
+      ? undefined
+      : container.dataset.graphCurrent
+    const disposeLocal = renderGraph(local, index, slugs, current)
+    let disposeGlobal: (() => void) | undefined
+
+    function open() {
+      if (graphDialog.open) return
+      graphDialog.showModal()
+      disposeGlobal = renderGraph(globalContainer, index, slugs)
+    }
+    function close() {
+      if (graphDialog.open) graphDialog.close()
+      disposeGlobal?.()
+      disposeGlobal = undefined
+    }
+    function onCancel(event: Event) {
+      event.preventDefault()
+      close()
+    }
+    function onBackdrop(event: MouseEvent) {
+      if (event.target === graphDialog) close()
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape" && graphDialog.open) {
+        event.preventDefault()
+        close()
+        return
+      }
+      if (event.key.toLowerCase() === "g" && (event.ctrlKey || event.metaKey) && !event.shiftKey) {
+        event.preventDefault()
+        if (graphDialog.open) close()
+        else open()
+      }
+    }
+    openButton.addEventListener("click", open)
+    closeButton.addEventListener("click", close)
+    dialog.addEventListener("cancel", onCancel)
+    dialog.addEventListener("click", onBackdrop)
+    document.addEventListener("keydown", onKey)
+    dispose = () => {
+      close()
+      disposeLocal()
+      openButton.removeEventListener("click", open)
+      closeButton.removeEventListener("click", close)
+      dialog.removeEventListener("cancel", onCancel)
+      dialog.removeEventListener("click", onBackdrop)
+      document.removeEventListener("keydown", onKey)
+    }
+  } catch (error) {
+    console.error("[ContentGraph] Failed to load graph:", error)
+    local.textContent = "知识图谱加载失败，请刷新页面重试。"
   }
 })

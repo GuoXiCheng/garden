@@ -29,3 +29,31 @@ test("home graph shows source titles and only links between included pages", () 
     links: [{ source: "note", target: "folder/index" }],
   })
 })
+
+test("local graph includes incoming and outgoing neighbours, but not unrelated pages", () => {
+  const index = {
+    current: page("current", "Current", ["outgoing"]),
+    incoming: page("incoming", "Incoming", ["current"]),
+    outgoing: page("outgoing", "Outgoing", []),
+    unrelated: page("unrelated", "Unrelated", []),
+  }
+  const slugs = new Set(Object.keys(index))
+  const graph = homeGraphData(index, slugs, "current")
+  assert.deepEqual(
+    graph.nodes.map((node) => node.id),
+    ["current", "incoming", "outgoing"],
+  )
+  assert.deepEqual(graph.links, [
+    { source: "current", target: "outgoing" },
+    { source: "incoming", target: "current" },
+  ])
+  assert.deepEqual(homeGraphData(index, slugs, "missing"), { nodes: [], links: [] })
+})
+
+test("local graph resolves folder index slugs and keeps isolated notes", () => {
+  const index = { "folder/index": page("folder/index", "Folder", []) }
+  assert.deepEqual(homeGraphData(index, new Set(["folder/index"]), "folder/index"), {
+    nodes: [{ id: "folder/index", title: "Folder" }],
+    links: [],
+  })
+})

@@ -4,7 +4,7 @@ import { test } from "node:test"
 import { runInNewContext } from "node:vm"
 import { eligibleCards } from "./index.js"
 
-test("only published, unencrypted Markdown source notes other than index are eligible", () => {
+test("only published, unencrypted Markdown source files tagged decks are eligible", () => {
   const paths = [
     "note.md",
     "folder/note.md",
@@ -17,13 +17,22 @@ test("only published, unencrypted Markdown source notes other than index are eli
   const files = paths.map((relativePath) => ({
     slug: relativePath.replace(/\.\w+$/, ""),
     relativePath,
+    frontmatter: {
+      tags:
+        relativePath === "note.md" ||
+        relativePath === "index.md" ||
+        relativePath === "folder/index.md"
+          ? ["decks"]
+          : [],
+    },
     unlisted: relativePath === "private.md",
     encrypted: relativePath === "locked.md",
   }))
-  files.push({ slug: "virtual", relativePath: "virtual.md" })
+  files.push({ slug: "virtual", relativePath: "virtual.md", frontmatter: { tags: ["decks"] } })
   assert.deepEqual(eligibleCards(paths, files), [
     { slug: "note", name: "note" },
-    { slug: "folder/note", name: "note" },
+    { slug: "index", name: "index" },
+    { slug: "folder/index", name: "index" },
   ])
 })
 

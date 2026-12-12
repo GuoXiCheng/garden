@@ -13,7 +13,8 @@ export function eligibleCards(sourceFiles, allFiles) {
       !path ||
       !sources.has(path) ||
       !/\.md$/i.test(path) ||
-      /(^|[\\/])index\.md$/i.test(path) ||
+      !Array.isArray(file.frontmatter?.tags) ||
+      !file.frontmatter.tags.includes("decks") ||
       file.unlisted === true ||
       file.encrypted === true
     ) {

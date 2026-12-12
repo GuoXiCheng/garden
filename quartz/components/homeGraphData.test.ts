@@ -30,22 +30,28 @@ test("home graph shows source titles and only links between included pages", () 
   })
 })
 
-test("local graph includes incoming and outgoing neighbours, but not unrelated pages", () => {
+test("local graph includes the connected component in both directions, but not unrelated pages", () => {
   const index = {
     current: page("current", "Current", ["outgoing"]),
     incoming: page("incoming", "Incoming", ["current"]),
-    outgoing: page("outgoing", "Outgoing", []),
+    outgoing: page("outgoing", "Outgoing", ["deeper"]),
+    deeper: page("deeper", "Deeper", ["deepest"]),
+    deepest: page("deepest", "Deepest", []),
+    furtherIncoming: page("furtherIncoming", "Further incoming", ["incoming"]),
     unrelated: page("unrelated", "Unrelated", []),
   }
   const slugs = new Set(Object.keys(index))
   const graph = homeGraphData(index, slugs, "current")
   assert.deepEqual(
     graph.nodes.map((node) => node.id),
-    ["current", "incoming", "outgoing"],
+    ["current", "incoming", "outgoing", "deeper", "deepest", "furtherIncoming"],
   )
   assert.deepEqual(graph.links, [
     { source: "current", target: "outgoing" },
     { source: "incoming", target: "current" },
+    { source: "outgoing", target: "deeper" },
+    { source: "deeper", target: "deepest" },
+    { source: "furtherIncoming", target: "incoming" },
   ])
   assert.deepEqual(homeGraphData(index, slugs, "missing"), { nodes: [], links: [] })
 })

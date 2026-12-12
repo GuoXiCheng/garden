@@ -185,7 +185,7 @@ document.addEventListener("nav", async () => {
     function open() {
       if (graphDialog.open) return
       graphDialog.showModal()
-      disposeGlobal = renderGraph(globalContainer, index, slugs)
+      disposeGlobal = renderGraph(globalContainer, index, slugs, current)
     }
     function close() {
       if (graphDialog.open) graphDialog.close()
